@@ -341,11 +341,30 @@ function sendWhatsApp(saleId){
   if(!sale){toast('⚠️ الفاتورة غير موجودة','warning');return;}
   const msg=buildWhatsAppMessage(sale);
   const encoded=encodeURIComponent(msg);
-  window.open(`https://wa.me/${DB.settings.whatsapp}?text=${encoded}`,'_blank');
+  let phone='';
+  if(sale.customerId){
+    const c=DB.customers.find(x=>x.id===sale.customerId);
+    if(c&&c.phone) phone=c.phone.replace(/\D/g,'');
+  }
+  if(!phone){
+    toast('⚠️ لا يوجد رقم محفوظ للعميل — اكتب الرقم يدوياً','warning');
+    const manual=prompt('اكتب رقم واتساب العميل (بكود الدولة، مثال: 201001234567):');
+    if(!manual){toast('تم الإلغاء','info');return;}
+    phone=manual.replace(/\D/g,'');
+  }
+  window.open(`https://wa.me/${phone}?text=${encoded}`,'_blank');
   toast('✅ تم فتح واتساب','success');
 }
 function sendWhatsAppFromPreview(){
   if(cart.length===0){toast('⚠️ السلة فارغة','warning');return;}
+  if(DB.customers.length>0){
+    const opts=DB.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)} ${c.phone?'- '+escapeHtml(c.phone):'(بدون رقم)'}</option>`).join('');
+    openModal(`<div class="p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">📱 اختر العميل</h3><button onclick="closeModal()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div class="space-y-3"><select id="waCustomer" class="input font-bold"><option value="">-- اختر عميل --</option>${opts}</select><button onclick="proceedWhatsAppSend()" class="btn-success w-full py-3 rounded-xl font-black">💬 إرسال</button></div></div>`);
+    return;
+  }
+  const manual=prompt('اكتب رقم واتساب العميل (بكود الدولة):');
+  if(!manual){toast('تم الإلغاء','info');return;}
+  const phone=manual.replace(/\D/g,'');
   const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);
   const discount=Number(document.getElementById('cartDiscount').value)||0;
   const total=Math.max(0,subtotal-discount);
@@ -354,7 +373,25 @@ function sendWhatsAppFromPreview(){
   const tempSale={id:'temp',date:new Date().toISOString(),items:cart.map(c=>({...c})),subtotal,discount,total,paid,change:paid-total,paymentMethod:method};
   const msg=buildWhatsAppMessage(tempSale);
   const encoded=encodeURIComponent(msg);
-  window.open(`https://wa.me/${DB.settings.whatsapp}?text=${encoded}`,'_blank');
+  window.open(`https://wa.me/${phone}?text=${encoded}`,'_blank');
+  toast('✅ تم فتح واتساب','success');
+}
+function proceedWhatsAppSend(){
+  const cid=document.getElementById('waCustomer').value;
+  if(!cid){toast('⚠️ اختر عميل','warning');return;}
+  const c=DB.customers.find(x=>x.id===cid);
+  let phone=c&&c.phone?c.phone.replace(/\D/g,''):'';
+  if(!phone){toast('⚠️ العميل ده ليس له رقم — اكتبه يدوياً','warning');const manual=prompt('اكتب الرقم (بكود الدولة):');if(!manual)return;phone=manual.replace(/\D/g,'');}
+  const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);
+  const discount=Number(document.getElementById('cartDiscount').value)||0;
+  const total=Math.max(0,subtotal-discount);
+  const paid=Number(document.getElementById('cartPaid').value)||0;
+  const method=document.getElementById('pvMethod')?.value||'cash';
+  const tempSale={id:'temp',date:new Date().toISOString(),items:cart.map(c=>({...c})),subtotal,discount,total,paid,change:paid-total,paymentMethod:method};
+  const msg=buildWhatsAppMessage(tempSale);
+  const encoded=encodeURIComponent(msg);
+  window.open(`https://wa.me/${phone}?text=${encoded}`,'_blank');
+  closeModal();
   toast('✅ تم فتح واتساب','success');
 }
 function exportData(){const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`ae-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);toast('⬇️ تم تصدير البيانات','success');}
