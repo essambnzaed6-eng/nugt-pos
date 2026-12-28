@@ -44,12 +44,7 @@
 <div class="relative"><span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl">🔍</span><input id="posSearch" type="text" placeholder="ابحث بالباركود أو اسم الصنف..." oninput="renderPOSProducts()" class="input pr-12 text-lg font-bold"></div>
 <button onclick="startBarcodeScan()" class="btn-primary w-full mt-3 py-2 rounded-xl font-bold text-sm">📷 مسح باركود بالكاميرا</button>
 <div class="mt-3 grid grid-cols-2 gap-2">
-<select id="payMethod" class="input text-sm font-bold">
-<option value="cash">💵 كاش</option>
-<option value="instapay">📱 إنستا باي</option>
-<option value="wallet">📲 محفظة إلكترونية</option>
-<option value="credit">📝 آجل</option>
-</select>
+<select id="payMethod" class="input text-sm font-bold"><option value="cash">💵 كاش</option><option value="instapay">📱 إنستا باي</option><option value="wallet">📲 محفظة إلكترونية</option><option value="credit">📝 آجل</option></select>
 <input id="payRef" class="input text-sm" placeholder="رقم العملية (اختياري)">
 </div>
 </div>
@@ -152,7 +147,7 @@
 <div id="toastContainer"></div>
 <div id="receipt-print" style="display:none;"></div>
 <script>
- const STORAGE_KEY='ae_pos_data_v1';
+const STORAGE_KEY='ae_pos_data_v1';
 let DB={products:[],customers:[],sales:[],settings:{storeName:'متجر AE',storeTagline:'أفضل المنتجات بأفضل الأسعار',storePhone:'01000000000',currency:'ج.م',whatsapp:'201000000000'}};
 function saveDB(){localStorage.setItem(STORAGE_KEY,JSON.stringify(DB));}
 function loadDB(){const raw=localStorage.getItem(STORAGE_KEY);if(raw){try{DB=JSON.parse(raw);}catch(e){seedData();}}else{seedData();}}
@@ -179,88 +174,40 @@ function removeFromCart(i){cart.splice(i,1);renderCart();}
 function clearCart(){cart=[];document.getElementById('cartDiscount').value=0;document.getElementById('cartPaid').value=0;renderCart();}
 function checkout(printReceipt=false){if(cart.length===0){toast('⚠️ السلة فارغة','warning');return;}openInvoicePreview(printReceipt);}
 function openInvoicePreview(printReceipt){
-  const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const discount=Number(document.getElementById('cartDiscount').value)||0;
-  const total=Math.max(0,subtotal-discount);
-  const paid=Number(document.getElementById('cartPaid').value)||0;
-  const method=document.getElementById('payMethod')?.value||'cash';
-  const ref=document.getElementById('payRef')?.value||'';
-  openModal(`<div class="p-6">
-    <div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">🧾 تأكيد الفاتورة</h3><button onclick="closeModal()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div>
-    <div id="previewItems" class="space-y-2 max-h-60 overflow-y-auto mb-4"></div>
-    <div class="grid grid-cols-2 gap-3 mb-3">
-      <div><label class="text-xs font-bold text-slate-500">طريقة الدفع</label><select id="pvMethod" class="input mt-1 text-sm font-bold"><option value="cash"${method==='cash'?' selected':''}>💵 كاش</option><option value="instapay"${method==='instapay'?' selected':''}>📱 إنستا باي</option><option value="wallet"${method==='wallet'?' selected':''}>📲 محفظة</option><option value="credit"${method==='credit'?' selected':''}>📝 آجل</option></select></div>
-      <div><label class="text-xs font-bold text-slate-500">رقم العملية</label><input id="pvRef" class="input mt-1 text-sm" value="${escapeHtml(ref)}" placeholder="اختياري"></div>
-    </div>
-    <div id="pvCreditCustomer" class="hidden mb-3"><label class="text-xs font-bold text-slate-500">اختر العميل (للآجل)</label><select id="pvCustomer" class="input mt-1 text-sm font-bold"><option value="">-- اختر عميل --</option>${DB.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)} (${fmt(c.balance)})</option>`).join('')}</select></div>
-    <div class="bg-blue-50 rounded-xl p-3 space-y-1 mb-4">
-      <div class="flex justify-between text-sm"><span>الإجمالي الفرعي</span><span id="pvSubtotal" class="font-bold">${fmtMoney(subtotal)}</span></div>
-      <div class="flex justify-between text-sm"><span>الخصم</span><span id="pvDiscount" class="font-bold">${fmtMoney(discount)}</span></div>
-      <div class="flex justify-between text-lg font-black text-blue-700"><span>المطلوب</span><span id="pvTotal">${fmtMoney(total)}</span></div>
-      <div class="flex justify-between text-sm"><span>المدفوع</span><span id="pvPaid" class="font-bold">${fmtMoney(paid)}</span></div>
-      <div class="flex justify-between text-sm"><span>الباقي</span><span id="pvChange" class="font-bold">${fmtMoney(paid-total)}</span></div>
-    </div>
-    <div class="grid grid-cols-2 gap-2">
-      <button onclick="confirmSale(${printReceipt})" class="btn-success py-3 rounded-xl font-black">✅ تأكيد وطباعة</button>
-      <button onclick="closeModal()" class="btn-warning py-3 rounded-xl font-black">✏️ رجوع</button>
-    </div>
-  </div>`);
-  renderPreviewItems();
-  document.getElementById('pvMethod').onchange=function(){document.getElementById('pvCreditCustomer').classList.toggle('hidden',this.value!=='credit');};
-  if(method==='credit')document.getElementById('pvCreditCustomer').classList.remove('hidden');
+const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);
+const discount=Number(document.getElementById('cartDiscount').value)||0;
+const total=Math.max(0,subtotal-discount);
+const paid=Number(document.getElementById('cartPaid').value)||0;
+const method=document.getElementById('payMethod')?.value||'cash';
+const ref=document.getElementById('payRef')?.value||'';
+openModal(`<div class="p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">🧾 تأكيد الفاتورة</h3><button onclick="closeModal()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div id="previewItems" class="space-y-2 max-h-60 overflow-y-auto mb-4"></div><div class="grid grid-cols-2 gap-3 mb-3"><div><label class="text-xs font-bold text-slate-500">طريقة الدفع</label><select id="pvMethod" class="input mt-1 text-sm font-bold"><option value="cash"${method==='cash'?' selected':''}>💵 كاش</option><option value="instapay"${method==='instapay'?' selected':''}>📱 إنستا باي</option><option value="wallet"${method==='wallet'?' selected':''}>📲 محفظة</option><option value="credit"${method==='credit'?' selected':''}>📝 آجل</option></select></div><div><label class="text-xs font-bold text-slate-500">رقم العملية</label><input id="pvRef" class="input mt-1 text-sm" value="${escapeHtml(ref)}" placeholder="اختياري"></div></div><div id="pvCreditCustomer" class="hidden mb-3"><label class="text-xs font-bold text-slate-500">اختر العميل (للآجل)</label><select id="pvCustomer" class="input mt-1 text-sm font-bold"><option value="">-- اختر عميل --</option>${DB.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)} (${fmt(c.balance)})</option>`).join('')}</select></div><div class="bg-blue-50 rounded-xl p-3 space-y-1 mb-4"><div class="flex justify-between text-sm"><span>الإجمالي الفرعي</span><span id="pvSubtotal" class="font-bold">${fmtMoney(subtotal)}</span></div><div class="flex justify-between text-sm"><span>الخصم</span><span id="pvDiscount" class="font-bold">${fmtMoney(discount)}</span></div><div class="flex justify-between text-lg font-black text-blue-700"><span>المطلوب</span><span id="pvTotal">${fmtMoney(total)}</span></div><div class="flex justify-between text-sm"><span>المدفوع</span><span id="pvPaid" class="font-bold">${fmtMoney(paid)}</span></div><div class="flex justify-between text-sm"><span>الباقي</span><span id="pvChange" class="font-bold">${fmtMoney(paid-total)}</span></div></div><div class="grid grid-cols-2 gap-2"><button onclick="confirmSale(${printReceipt})" class="btn-success py-3 rounded-xl font-black">✅ تأكيد وطباعة</button><button onclick="closeModal()" class="btn-warning py-3 rounded-xl font-black">✏️ رجوع</button></div></div>`);
+renderPreviewItems();
+document.getElementById('pvMethod').onchange=function(){document.getElementById('pvCreditCustomer').classList.toggle('hidden',this.value!=='credit');};
+if(method==='credit')document.getElementById('pvCreditCustomer').classList.remove('hidden');
 }
-function renderPreviewItems(){
-  const box=document.getElementById('previewItems');
-  if(cart.length===0){box.innerHTML='<p class="text-center text-slate-400 text-sm py-4">لا توجد أصناف</p>';return;}
-  box.innerHTML=cart.map((c,i)=>`<div class="flex items-center gap-2 p-2 bg-slate-50 rounded-xl"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">${escapeHtml(c.name)}</p><p class="text-xs text-slate-500">${fmtMoney(c.price)} × ${c.qty}</p></div><button onclick="cart.splice(${i},1);renderPreviewItems();renderCart();if(cart.length===0){closeModal();}" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 font-bold">×</button></div>`).join('');
-}
+function renderPreviewItems(){const box=document.getElementById('previewItems');if(cart.length===0){box.innerHTML='<p class="text-center text-slate-400 text-sm py-4">لا توجد أصناف</p>';return;}box.innerHTML=cart.map((c,i)=>`<div class="flex items-center gap-2 p-2 bg-slate-50 rounded-xl"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">${escapeHtml(c.name)}</p><p class="text-xs text-slate-500">${fmtMoney(c.price)} × ${c.qty}</p></div><button onclick="cart.splice(${i},1);renderPreviewItems();renderCart();if(cart.length===0){closeModal();}" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 font-bold">×</button></div>`).join('');}
 function confirmSale(printReceipt){
-  const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const discount=Number(document.getElementById('cartDiscount').value)||0;
-  const total=Math.max(0,subtotal-discount);
-  const paid=Number(document.getElementById('cartPaid').value)||0;
-  if(paid<total){toast('⚠️ المبلغ المدفوع أقل من الإجمالي','error');return;}
-  const method=document.getElementById('pvMethod').value;
-  const ref=document.getElementById('pvRef').value.trim();
-  let customerId=null;
-  if(method==='credit'){
-    const cid=document.getElementById('pvCustomer').value;
-    if(!cid){toast('⚠️ اختر عميل للبيع الآجل','warning');return;}
-    const c=DB.customers.find(x=>x.id===cid);
-    if(!c){toast('⚠️ العميل غير موجود','error');return;}
-    customerId=c.id;
-    c.balance=(c.balance||0)-(total-paid);
-  }
-  for(const c of cart){const p=DB.products.find(x=>x.id===c.productId);if(!p||p.stock<c.qty){toast('⚠️ مخزون غير كافٍ','error');return;}}
-  for(const c of cart){const p=DB.products.find(x=>x.id===c.productId);p.stock-=c.qty;}
-  const sale={id:uid(),date:new Date().toISOString(),items:cart.map(c=>({...c})),subtotal,discount,total,paid,change:paid-total,customerId,paymentMethod:method,paymentRef:ref};
-  DB.sales.push(sale);saveDB();
-  closeModal();
-  if(printReceipt)printReceiptFor(sale);
-  clearCart();renderPOSProducts();
-  const mLabel=method==='cash'?'كاش':method==='instapay'?'إنستا باي':method==='wallet'?'محفظة':'آجل';
-  toast(`✅ تم البيع (${mLabel})`,'success');
+const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);
+const discount=Number(document.getElementById('cartDiscount').value)||0;
+const total=Math.max(0,subtotal-discount);
+const paid=Number(document.getElementById('cartPaid').value)||0;
+if(paid<total){toast('⚠️ المبلغ المدفوع أقل من الإجمالي','error');return;}
+const method=document.getElementById('pvMethod').value;
+const ref=document.getElementById('pvRef').value.trim();
+let customerId=null;
+if(method==='credit'){const cid=document.getElementById('pvCustomer').value;if(!cid){toast('⚠️ اختر عميل للبيع الآجل','warning');return;}const c=DB.customers.find(x=>x.id===cid);if(!c){toast('⚠️ العميل غير موجود','error');return;}customerId=c.id;c.balance=(c.balance||0)-(total-paid);}
+for(const c of cart){const p=DB.products.find(x=>x.id===c.productId);if(!p||p.stock<c.qty){toast('⚠️ مخزون غير كافٍ','error');return;}}
+for(const c of cart){const p=DB.products.find(x=>x.id===c.productId);p.stock-=c.qty;}
+const sale={id:uid(),date:new Date().toISOString(),items:cart.map(c=>({...c})),subtotal,discount,total,paid,change:paid-total,customerId,paymentMethod:method,paymentRef:ref};
+DB.sales.push(sale);saveDB();
+closeModal();
+if(printReceipt)printReceiptFor(sale);
+clearCart();renderPOSProducts();
+const mLabel=method==='cash'?'كاش':method==='instapay'?'إنستا باي':method==='wallet'?'محفظة':'آجل';
+toast(`✅ تم البيع (${mLabel})`,'success');
 }
-function startBarcodeScan(){
-  openModal(`<div class="p-4"><div class="flex items-center justify-between mb-3"><h3 class="font-black text-lg">📷 مسح الباركود</h3><button onclick="stopBarcodeScan()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div id="barcodeReader" class="w-full rounded-xl overflow-hidden"></div><button onclick="stopBarcodeScan()" class="btn-danger w-full mt-3 py-2 rounded-xl font-bold">إلغاء</button></div>`);
-  setTimeout(()=>{
-    try{
-      window.barcodeScanner=new Html5QrcodeScanner("barcodeReader",{fps:10,qrbox:{width:250,height:150}},false);
-      window.barcodeScanner.render(
-        (decodedText)=>{
-          const found=DB.products.find(p=>p.barcode===decodedText);
-          if(found){addToCart(found.id);}else{toast('⚠️ باركود غير مسجل: '+decodedText,'warning');}
-          stopBarcodeScan();
-        },
-        (err)=>{}
-      );
-    }catch(e){toast('❌ تعذر تشغيل الكاميرا: '+e.message,'error');}
-  },300);
-}
-function stopBarcodeScan(){
-  if(window.barcodeScanner){try{window.barcodeScanner.clear();}catch(e){}window.barcodeScanner=null;}
-  closeModal();
-}
+function startBarcodeScan(){openModal(`<div class="p-4"><div class="flex items-center justify-between mb-3"><h3 class="font-black text-lg">📷 مسح الباركود</h3><button onclick="stopBarcodeScan()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div id="barcodeReader" class="w-full rounded-xl overflow-hidden"></div><button onclick="stopBarcodeScan()" class="btn-danger w-full mt-3 py-2 rounded-xl font-bold">إلغاء</button></div>`);setTimeout(()=>{try{window.barcodeScanner=new Html5QrcodeScanner("barcodeReader",{fps:10,qrbox:{width:250,height:150}},false);window.barcodeScanner.render((decodedText)=>{const found=DB.products.find(p=>p.barcode===decodedText);if(found){addToCart(found.id);}else{toast('⚠️ باركود غير مسجل: '+decodedText,'warning');}stopBarcodeScan();},(err)=>{});}catch(e){toast('❌ تعذر تشغيل الكاميرا: '+e.message,'error');}},300);}
+function stopBarcodeScan(){if(window.barcodeScanner){try{window.barcodeScanner.clear();}catch(e){}window.barcodeScanner=null;}closeModal();}
 function openNoChange(){if(cart.length===0){toast('⚠️ السلة فارغة','warning');return;}const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);const discount=Number(document.getElementById('cartDiscount').value)||0;const total=Math.max(0,subtotal-discount);const paid=Number(document.getElementById('cartPaid').value)||0;const change=paid-total;if(change<=0){toast('ℹ️ لا يوجد باقي','info');return;}const suggestions=DB.products.filter(p=>p.stock>0&&Math.abs(p.sellPrice-change)<=Math.max(change*0.35,5)&&!cart.find(c=>c.productId===p.id)).slice(0,6);openModal(`<div class="p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">💰 ما فيش فكة؟</h3><button onclick="closeModal()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-center"><p class="text-sm text-amber-700 font-bold">الباقي المطلوب للعميل</p><p class="text-3xl font-black text-amber-800 mt-1">${fmtMoney(change)}</p></div><div class="mb-4"><h4 class="font-bold text-slate-700 mb-2">🎯 اقتراح أصناف بالفكة</h4>${suggestions.length===0?'<p class="text-slate-400 text-sm">لا توجد اقتراحات</p>':`<div class="grid grid-cols-2 gap-2">${suggestions.map(p=>`<button onclick="addSuggested('${p.id}')" class="p-3 bg-slate-50 rounded-xl text-right hover:bg-blue-50 transition"><p class="font-bold text-sm text-slate-800 truncate">${escapeHtml(p.name)}</p><p class="text-blue-700 font-black text-sm mt-1">${fmtMoney(p.sellPrice)}</p></button>`).join('')}</div>`}</div><div class="border-t pt-4"><h4 class="font-bold text-slate-700 mb-2">👤 أو احفظ الباقي كرصيد للعميل</h4><div class="flex gap-2"><select id="noChangeCustomer" class="input flex-1"><option value="">-- اختر عميل --</option>${DB.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)} (${fmt(c.balance)})</option>`).join('')}</select><button onclick="saveChangeAsCredit(${change})" class="btn-primary px-4 py-2 rounded-xl font-bold">💾 حفظ</button></div></div></div>`);}
 function addSuggested(productId){addToCart(productId);closeModal();const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);const discount=Number(document.getElementById('cartDiscount').value)||0;document.getElementById('cartPaid').value=fmt(Math.max(0,subtotal-discount));renderCart();toast('✅ تم اقتراح الصنف','success');}
 function saveChangeAsCredit(amount){const cid=document.getElementById('noChangeCustomer').value;if(!cid){toast('⚠️ اختر عميلاً','warning');return;}const c=DB.customers.find(x=>x.id===cid);if(!c)return;c.balance=(c.balance||0)+amount;saveDB();closeModal();toast(`✅ تم حفظ ${fmt(amount)} كرصيد لـ ${c.name}`,'success');}
@@ -273,8 +220,7 @@ function deleteProduct(id){if(!confirm('حذف الصنف نهائياً؟'))ret
 function renderProducts(){const q=(document.getElementById('productsSearch').value||'').trim().toLowerCase();const list=DB.products.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.barcode||'').includes(q));document.getElementById('statTotalProducts').textContent=DB.products.length;document.getElementById('statStockValue').textContent=fmtMoney(DB.products.reduce((s,p)=>s+p.costPrice*p.stock,0));document.getElementById('statLowStock').textContent=DB.products.filter(p=>p.stock<=p.minStock).length;document.getElementById('statExpiring').textContent=DB.products.filter(p=>{const d=daysUntil(p.expiryDate);return d!==Infinity&&d<=30&&d>=0;}).length;const tbody=document.getElementById('productsTable');if(list.length===0){tbody.innerHTML=`<tr><td colspan="8" class="p-8 text-center text-slate-400">لا توجد أصناف</td></tr>`;return;}tbody.innerHTML=list.map(p=>{const profit=p.sellPrice-p.costPrice;const low=p.stock<=p.minStock;const d=daysUntil(p.expiryDate);const expSoon=d!==Infinity&&d<=30&&d>=0;return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-3 font-bold text-slate-800">${escapeHtml(p.name)}</td><td class="p-3 text-slate-500 text-xs font-mono">${escapeHtml(p.barcode||'—')}</td><td class="p-3">${fmtMoney(p.costPrice)}</td><td class="p-3 font-bold text-blue-700">${fmtMoney(p.sellPrice)}</td><td class="p-3 font-bold text-emerald-600">${fmtMoney(profit)}</td><td class="p-3"><span class="badge ${low?'bg-amber-100 text-amber-700':'bg-emerald-100 text-emerald-700'}">${p.stock} ${escapeHtml(p.unit)}</span></td><td class="p-3 text-xs ${expSoon?'text-red-600 font-bold':'text-slate-500'}">${p.expiryDate?(expSoon?`⚠️ ${p.expiryDate}`:p.expiryDate):'—'}</td><td class="p-3"><div class="flex gap-1"><button onclick="openProductForm('${p.id}')" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs">✏️</button><button onclick="deleteProduct('${p.id}')" class="px-3 py-1 rounded-lg bg-red-50 text-red-700 font-bold text-xs">🗑️</button></div></td></tr>`;}).join('');}
 const PHARMACY_DB={'باراسيتامول':{sellPrice:15,costPrice:8,unit:'شريط',category:'أدوية',minStock:30},'بروفين':{sellPrice:18,costPrice:10,unit:'شريط',category:'أدوية',minStock:20},'أوجمنتين':{sellPrice:85,costPrice:60,unit:'علبة',category:'أدوية',minStock:10},'كونجستال':{sellPrice:25,costPrice:15,unit:'شريط',category:'أدوية',minStock:20},'فيتامين سي':{sellPrice:55,costPrice:35,unit:'علبة',category:'أدوية',minStock:15},'أموكسيسيلين':{sellPrice:45,costPrice:28,unit:'علبة',category:'أدوية',minStock:15},'إيبوبروفين':{sellPrice:22,costPrice:12,unit:'شريط',category:'أدوية',minStock:20},'كلاريتين':{sellPrice:40,costPrice:25,unit:'علبة',category:'أدوية',minStock:10},'أوميبرازول':{sellPrice:35,costPrice:20,unit:'شريط',category:'أدوية',minStock:15},'زنتاك':{sellPrice:28,costPrice:18,unit:'شريط',category:'أدوية',minStock:15}};
 function openPharmacyMode(){openModal(`<div class="p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">💊 وضع الصيدلية</h3><button onclick="closeModal()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div class="space-y-3"><div class="relative"><input id="pharmInput" class="input" placeholder="اكتب اسم الدواء..." autofocus oninput="suggestPharmacy()"><div id="pharmSuggestions" class="absolute top-full right-0 left-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-10 hidden"></div></div><div class="grid grid-cols-2 gap-3"><input id="pharmCost" type="number" class="input" placeholder="التكلفة"><input id="pharmSell" type="number" class="input" placeholder="سعر البيع"></div><div class="grid grid-cols-2 gap-3"><input id="pharmStock" type="number" class="input" placeholder="الكمية" value="10"><input id="pharmExpiry" type="date" class="input"></div><button onclick="savePharmacyItem()" class="btn-success w-full py-3 rounded-xl font-black">💾 إضافة للمخزن</button></div></div>`);}
-function suggestPharmacy(){const q=document.getElementById('pharmInput').value.trim().toLowerCase();const box=document.getElementById('pharmSuggestions');if(!q){box.classList.add('hidden');return;}const matches=Object.keys(PHARMACY_DB).filter(k=>k.toLowerCase().includes(q
-                                                                                                                                                                                                                                                                           .length===0){box.classList.add('hidden');return;}box.innerHTML=matches.map(k=>`<button onclick="pickPharmacy('${k}')" class="w-full text-right p-3 hover:bg-blue-50 font-bold text-sm border-b border-slate-100">${k}</button>`).join('');box.classList.remove('hidden');}
+function suggestPharmacy(){const q=document.getElementById('pharmInput').value.trim().toLowerCase();const box=document.getElementById('pharmSuggestions');if(!q){box.classList.add('hidden');return;}const matches=Object.keys(PHARMACY_DB).filter(k=>k.toLowerCase().includes(q));if(matches.length===0){box.classList.add('hidden');return;}box.innerHTML=matches.map(k=>`<button onclick="pickPharmacy('${k}')" class="w-full text-right p-3 hover:bg-blue-50 font-bold text-sm border-b border-slate-100">${k}</button>`).join('');box.classList.remove('hidden');}
 function pickPharmacy(name){const d=PHARMACY_DB[name];document.getElementById('pharmInput').value=name;document.getElementById('pharmCost').value=d.costPrice;document.getElementById('pharmSell').value=d.sellPrice;document.getElementById('pharmSuggestions').classList.add('hidden');}
 function savePharmacyItem(){const name=document.getElementById('pharmInput').value.trim();const cost=Number(document.getElementById('pharmCost').value)||0;const sell=Number(document.getElementById('pharmSell').value)||0;const stock=Number(document.getElementById('pharmStock').value)||0;const expiry=document.getElementById('pharmExpiry').value;if(!name||!sell){toast('⚠️ املأ الاسم والسعر','warning');return;}const preset=PHARMACY_DB[name]||{};DB.products.push({id:uid(),name,barcode:'',category:preset.category||'أدوية',costPrice:cost,sellPrice:sell,stock,minStock:preset.minStock||10,expiryDate:expiry,unit:preset.unit||'علبة'});saveDB();closeModal();renderProducts();toast('✅ تم إضافة الدواء','success');}
 let extractedItems=[];
@@ -295,14 +241,8 @@ function exportData(){const blob=new Blob([JSON.stringify(DB,null,2)],{type:'app
 function importData(file){if(!file)return;const reader=new FileReader();reader.onload=e=>{try{const data=JSON.parse(e.target.result);if(!data.products||!data.customers)throw new Error('ملف غير صالح');DB=data;saveDB();renderProducts();renderCustomers();renderPOSProducts();renderStore();renderReports();toast('⬆️ تم الاستيراد','success');}catch(err){toast('❌ ملف غير صالح: '+err.message,'error');}};reader.readAsText(file);}
 function resetAllData(){if(!confirm('⚠️ سيتم حذف كل البيانات. متأكد؟'))return;localStorage.removeItem(STORAGE_KEY);seedData();renderProducts();renderCustomers();renderPOSProducts();renderStore();renderReports();toast('🗑️ تم إعادة التعيين','success');}
 function printReceiptFor(sale){if(!sale)return;const el=document.getElementById('receipt-print');const pm=sale.paymentMethod;const pmLabel=pm==='cash'?'كاش':pm==='instapay'?'إنستا باي':pm==='wallet'?'محفظة إلكترونية':pm==='credit'?'آجل':'—';el.innerHTML=`<div style="text-align:center; font-family:'Cairo',sans-serif;"><h2 style="margin:0; font-size:18px;">${escapeHtml(DB.settings.storeName)}</h2><p style="margin:2px 0; font-size:11px;">${escapeHtml(DB.settings.storePhone)}</p><hr style="border:none; border-top:1px dashed #000; margin:8px 0;"><p style="margin:2px 0; font-size:11px;">${new Date(sale.date).toLocaleString('ar-EG')}</p><p style="margin:2px 0; font-size:11px;">رقم: ${sale.id.slice(-6)}</p><hr style="border:none; border-top:1px dashed #000; margin:8px 0;"><table style="width:100%; font-size:11px; text-align:right;">${sale.items.map(it=>`<tr><td style="padding:3px 0;">${escapeHtml(it.name)}</td><td style="padding:3px 0; text-align:center;">${it.qty}×${fmt(it.price)}</td><td style="padding:3px 0; text-align:left; font-weight:bold;">${fmt(it.price*it.qty)}</td></tr>`).join('')}</table><hr style="border:none; border-top:1px dashed #000; margin:8px 0;"><table style="width:100%; font-size:12px; text-align:right;"><tr><td>الإجمالي:</td><td style="text-align:left; font-weight:bold;">${fmt(sale.subtotal)}</td></tr><tr><td>الخصم:</td><td style="text-align:left;">${fmt(sale.discount)}</td></tr><tr><td>المطلوب:</td><td style="text-align:left; font-weight:bold;">${fmt(sale.total)}</td></tr><tr><td>المدفوع:</td><td style="text-align:left;">${fmt(sale.paid)}</td></tr><tr><td>الباقي:</td><td style="text-align:left; font-weight:bold;">${fmt(sale.change)}</td></tr><tr><td>طريقة الدفع:</td><td style="text-align:left; font-weight:bold;">${pmLabel}</td></tr>${sale.paymentRef?`<tr><td>رقم العملية:</td><td style="text-align:left;">${escapeHtml(sale.paymentRef)}</td></tr>`:''}</table><hr style="border:none; border-top:1px dashed #000; margin:8px 0;"><p style="margin:6px 0; font-size:11px;">شكراً لزيارتكم 🌹</p><p style="margin:2px 0; font-size:10px;">نتمنى لكم يوماً سعيداً</p></div>`;el.style.display='block';window.print();setTimeout(()=>{el.style.display='none';},1000);}
-loadDB();
-renderPOSProducts();
-renderCart();
-renderProducts();
-renderCustomers();
-renderStore();
-renderReports();
+loadDB();renderPOSProducts();renderCart();renderProducts();renderCustomers();renderStore();renderReports();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js');});}
 </script>
 </body>
-</html>   
+</html>
