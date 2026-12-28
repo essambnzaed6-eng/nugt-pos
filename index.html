@@ -206,8 +206,34 @@ clearCart();renderPOSProducts();
 const mLabel=method==='cash'?'كاش':method==='instapay'?'إنستا باي':method==='wallet'?'محفظة':'آجل';
 toast(`✅ تم البيع (${mLabel})`,'success');
 }
-function startBarcodeScan(){openModal(`<div class="p-4"><div class="flex items-center justify-between mb-3"><h3 class="font-black text-lg">📷 مسح الباركود</h3><button onclick="stopBarcodeScan()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div id="barcodeReader" class="w-full rounded-xl overflow-hidden"></div><button onclick="stopBarcodeScan()" class="btn-danger w-full mt-3 py-2 rounded-xl font-bold">إلغاء</button></div>`);setTimeout(()=>{try{window.barcodeScanner=new Html5QrcodeScanner("barcodeReader",{fps:10,qrbox:{width:250,height:150}},false);window.barcodeScanner.render((decodedText)=>{const found=DB.products.find(p=>p.barcode===decodedText);if(found){addToCart(found.id);}else{toast('⚠️ باركود غير مسجل: '+decodedText,'warning');}stopBarcodeScan();},(err)=>{});}catch(e){toast('❌ تعذر تشغيل الكاميرا: '+e.message,'error');}},300);}
-function stopBarcodeScan(){if(window.barcodeScanner){try{window.barcodeScanner.clear();}catch(e){}window.barcodeScanner=null;}closeModal();}
+
+  function startBarcodeScan(){
+  openModal(`<div class="p-4"><div class="flex items-center justify-between mb-3"><h3 class="font-black text-lg">📷 مسح الباركود</h3><button onclick="stopBarcodeScan()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div id="barcodeReader" class="w-full rounded-xl overflow-hidden"></div><p class="text-center text-xs text-slate-500 mt-2">وجّه الكاميرا نحو الباركود</p><button onclick="stopBarcodeScan()" class="btn-danger w-full mt-3 py-2 rounded-xl font-bold">إلغاء</button></div>`);
+  setTimeout(()=>{
+    try{
+      window.barcodeScanner = new Html5Qrcode("barcodeReader");
+      window.barcodeScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        (decodedText)=>{
+          const found = DB.products.find(p => p.barcode === decodedText);
+          if(found){ addToCart(found.id); }
+          else { toast('⚠️ باركود غير مسجل: ' + decodedText, 'warning'); }
+          stopBarcodeScan();
+        },
+        (err)=>{}
+      );
+    }catch(e){ toast('❌ تعذر تشغيل الكاميرا: ' + e.message, 'error'); }
+  }, 300);
+}
+function stopBarcodeScan(){
+  if(window.barcodeScanner){
+    try{
+      window.barcodeScanner.stop().then(()=>{ window.barcodeScanner.clear(); window.barcodeScanner=null; });
+    }catch(e){ window.barcodeScanner=null; }
+  }
+  closeModal();
+}
 function openNoChange(){if(cart.length===0){toast('⚠️ السلة فارغة','warning');return;}const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);const discount=Number(document.getElementById('cartDiscount').value)||0;const total=Math.max(0,subtotal-discount);const paid=Number(document.getElementById('cartPaid').value)||0;const change=paid-total;if(change<=0){toast('ℹ️ لا يوجد باقي','info');return;}const suggestions=DB.products.filter(p=>p.stock>0&&Math.abs(p.sellPrice-change)<=Math.max(change*0.35,5)&&!cart.find(c=>c.productId===p.id)).slice(0,6);openModal(`<div class="p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">💰 ما فيش فكة؟</h3><button onclick="closeModal()" class="text-slate-400 hover:text-red-600 text-2xl">×</button></div><div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-center"><p class="text-sm text-amber-700 font-bold">الباقي المطلوب للعميل</p><p class="text-3xl font-black text-amber-800 mt-1">${fmtMoney(change)}</p></div><div class="mb-4"><h4 class="font-bold text-slate-700 mb-2">🎯 اقتراح أصناف بالفكة</h4>${suggestions.length===0?'<p class="text-slate-400 text-sm">لا توجد اقتراحات</p>':`<div class="grid grid-cols-2 gap-2">${suggestions.map(p=>`<button onclick="addSuggested('${p.id}')" class="p-3 bg-slate-50 rounded-xl text-right hover:bg-blue-50 transition"><p class="font-bold text-sm text-slate-800 truncate">${escapeHtml(p.name)}</p><p class="text-blue-700 font-black text-sm mt-1">${fmtMoney(p.sellPrice)}</p></button>`).join('')}</div>`}</div><div class="border-t pt-4"><h4 class="font-bold text-slate-700 mb-2">👤 أو احفظ الباقي كرصيد للعميل</h4><div class="flex gap-2"><select id="noChangeCustomer" class="input flex-1"><option value="">-- اختر عميل --</option>${DB.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)} (${fmt(c.balance)})</option>`).join('')}</select><button onclick="saveChangeAsCredit(${change})" class="btn-primary px-4 py-2 rounded-xl font-bold">💾 حفظ</button></div></div></div>`);}
 function addSuggested(productId){addToCart(productId);closeModal();const subtotal=cart.reduce((s,c)=>s+c.price*c.qty,0);const discount=Number(document.getElementById('cartDiscount').value)||0;document.getElementById('cartPaid').value=fmt(Math.max(0,subtotal-discount));renderCart();toast('✅ تم اقتراح الصنف','success');}
 function saveChangeAsCredit(amount){const cid=document.getElementById('noChangeCustomer').value;if(!cid){toast('⚠️ اختر عميلاً','warning');return;}const c=DB.customers.find(x=>x.id===cid);if(!c)return;c.balance=(c.balance||0)+amount;saveDB();closeModal();toast(`✅ تم حفظ ${fmt(amount)} كرصيد لـ ${c.name}`,'success');}
